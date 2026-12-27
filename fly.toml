@@ -4,7 +4,7 @@ app = "social-protocols-news"
 kill_signal = "SIGINT"
 kill_timeout = 5
 processes = []
-primary_region = "ewr"
+primary_region = "iad"
 
 [build]
 
@@ -49,7 +49,7 @@ primary_region = "ewr"
 
 
 
-# flyctl volumes create data4 --region ewr --size 5
+# flyctl volumes create data4 --region iad --size 5
 [[mounts]]
   source = "data4"
   destination = "/data"
