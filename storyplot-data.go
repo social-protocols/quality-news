@@ -32,7 +32,7 @@ func rankDatapoints(ctx context.Context, ndb newsDatabase, storyID int) ([][]any
 		return nil, errors.Wrap(err, "QueryRow: select submissionTime")
 	}
 
-	ranks := make([][]any, n)
+	ranks := make([][]any, 0, n)
 
 	rows, err := ndb.db.QueryContext(ctx, "select sampleTime, rawRank, topRank, newRank, bestRank, askRank, showRank from dataset where id = ?", storyID)
 	if err != nil {
@@ -43,7 +43,6 @@ func rankDatapoints(ctx context.Context, ndb newsDatabase, storyID int) ([][]any
 	// rawRank, top, new, bet, ask, show
 	const nRanks = 6
 
-	i := 0
 	for rows.Next() {
 		var sampleTime int64
 
@@ -55,18 +54,18 @@ func rankDatapoints(ctx context.Context, ndb newsDatabase, storyID int) ([][]any
 			return nil, errors.Wrap(err, "rows.Scan")
 		}
 
-		ranks[i] = make([]any, nRanks+1)
-		ranks[i][0] = sampleTime
+		row := make([]any, nRanks+1)
+		row[0] = sampleTime
 
 		for j, rank := range nullableRanks {
 			if rank.Valid {
-				ranks[i][j+1] = rank.Int32
+				row[j+1] = rank.Int32
 			} else {
-				ranks[i][j+1] = 91
+				row[j+1] = 91
 			}
 		}
 
-		i++
+		ranks = append(ranks, row)
 	}
 
 	err = rows.Err()
@@ -89,7 +88,7 @@ func upvotesDatapoints(ctx context.Context, ndb newsDatabase, storyID int, model
 		return nil, errors.Wrap(err, "QueryRow: select submissionTime")
 	}
 
-	upvotesData := make([][]any, n)
+	upvotesData := make([][]any, 0, n)
 
 	rows, err := ndb.db.QueryContext(ctx, `select sampleTime, cumulativeUpvotes, cumulativeExpectedUpvotes
  	 from dataset where id = ?`, storyID)
@@ -98,7 +97,6 @@ func upvotesDatapoints(ctx context.Context, ndb newsDatabase, storyID int, model
 	}
 	defer rows.Close()
 
-	i := 0
 	for rows.Next() {
 		var sampleTime int64
 		var upvotes int
@@ -110,13 +108,12 @@ func upvotesDatapoints(ctx context.Context, ndb newsDatabase, storyID int, model
 			return nil, errors.Wrap(err, "rows.Scan")
 		}
 
-		upvotesData[i] = []any{
+		upvotesData = append(upvotesData, []any{
 			sampleTime,
 			int32(upvotes),
 			expectedUpvotes,
 			modelParams.upvoteRate(upvotes, expectedUpvotes),
-		}
-		i++
+		})
 	}
 
 	err = rows.Err()
