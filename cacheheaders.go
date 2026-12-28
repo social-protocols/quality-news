@@ -54,13 +54,13 @@ func (w *cacheHeaderWriter) WriteHeader(status int) {
 		return
 	}
 	w.wroteHead = true
-	setsCookie := len(w.Header().Values("Set-Cookie")) > 0
-	w.Header().Set("Cache-Control", cacheControlFor(w.request, status, setsCookie, w.ttlSeconds))
+	setsCookie := len(w.ResponseWriter.Header().Values("Set-Cookie")) > 0
+	w.ResponseWriter.Header().Set("Cache-Control", cacheControlFor(w.request, status, setsCookie, w.ttlSeconds))
 	// The response varies on the userID cookie: anonymous copies
 	// must not be served to logged-in visitors. Cloudflare needs
 	// a matching Cache Rule bypass for the cookie; Vary covers
 	// other shared caches.
-	w.Header().Add("Vary", "Cookie")
+	w.ResponseWriter.Header().Add("Vary", "Cookie")
 	w.ResponseWriter.WriteHeader(status)
 }
 
