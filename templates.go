@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 
 	"github.com/pkg/errors"
@@ -11,6 +13,22 @@ import (
 )
 
 var templates = template.Must(ParseFSStrict(resources, "templates"))
+
+// executeTemplateBuffered renders a template into a buffer and only
+// writes it to w after rendering succeeds. Rendering directly into
+// the ResponseWriter would commit a 200 status (and, on cacheable
+// routes, a public Cache-Control header) with the first body
+// fragment, so a mid-render error would leave a partial page that
+// shared caches could store. Buffering lets the error handler turn
+// a render failure into a clean private 500 instead.
+func executeTemplateBuffered(tmpl *template.Template, w io.Writer, name string, data any) error {
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		return err
+	}
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 // ParseFSStrict works like template.ParseFS, but is more strict:
 // - each template will be given the same name as the file it is defined in
