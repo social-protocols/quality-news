@@ -105,9 +105,8 @@ func TestRenderErrorIsNotCacheable(t *testing.T) {
 		}
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/about", nil)
 	rec := httptest.NewRecorder()
-	withCacheHeaders(staticPageCacheSeconds, handler)(rec, req, nil)
+	withCacheHeaders(staticPageCacheSeconds, handler)(rec, httptest.NewRequest(http.MethodGet, "/about", nil), nil)
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
@@ -130,9 +129,8 @@ func TestBufferedRenderSuccessIsCacheable(t *testing.T) {
 		}
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/about", nil)
 	rec := httptest.NewRecorder()
-	withCacheHeaders(staticPageCacheSeconds, handler)(rec, req, nil)
+	withCacheHeaders(staticPageCacheSeconds, handler)(rec, httptest.NewRequest(http.MethodGet, "/about", nil), nil)
 
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
