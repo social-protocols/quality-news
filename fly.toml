@@ -4,7 +4,7 @@ app = "social-protocols-news"
 kill_signal = "SIGINT"
 kill_timeout = 5
 processes = []
-primary_region = "ewr"
+primary_region = "iad"
 
 [build]
 
@@ -49,10 +49,14 @@ primary_region = "ewr"
 
 
 
-# flyctl volumes create data --region ewr --size 3
+# flyctl volumes create data4 --region iad --size 5
 [[mounts]]
-  source = "data3"
+  source = "data4"
   destination = "/data"
+  initial_size = "5GB"
+  snapshot_retention = 5
+  scheduled_snapshots = true
+  # no auto_extend_* keys: volume must not grow past 5 GB
 
 # prometheus metrics
 [metrics]
