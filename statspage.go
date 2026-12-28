@@ -72,7 +72,7 @@ func (app app) statsPage(w io.Writer, r *http.Request, params StatsPageParams, u
 		StatsData:           stats,
 	}
 
-	err = templates.ExecuteTemplate(w, "stats.html.tmpl", d)
+	err = executeTemplateBuffered(templates, w, "stats.html.tmpl", d)
 	return errors.Wrap(err, "executing stats page template")
 }
 

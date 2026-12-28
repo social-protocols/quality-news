@@ -1,8 +1,10 @@
 package main
 
 import (
+	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/julienschmidt/httprouter"
@@ -84,5 +86,61 @@ func TestWithCacheHeaders(t *testing.T) {
 				t.Errorf("Vary = %q, want %q", got, "Cookie")
 			}
 		})
+	}
+}
+
+// A template that fails mid-render must not leave a partial public
+// 200 behind: rendering is buffered, so the handler error becomes a
+// clean private 500 with no partial body.
+func TestRenderErrorIsNotCacheable(t *testing.T) {
+	tmpl := template.Must(template.New("page").Parse("partial {{.Missing.Field}} rest"))
+
+	handler := func(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
+		err := executeTemplateBuffered(tmpl, w, "page", struct{}{})
+		if err != nil {
+			// What the error-handling middleware does with a
+			// handler error.
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/about", nil)
+	rec := httptest.NewRecorder()
+	withCacheHeaders(staticPageCacheSeconds, handler)(rec, req, nil)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Errorf("Cache-Control = %q, want %q", got, "private, no-store")
+	}
+	if strings.Contains(rec.Body.String(), "partial") {
+		t.Errorf("body contains partial render: %q", rec.Body.String())
+	}
+}
+
+// A successful buffered render still commits as a public 200.
+func TestBufferedRenderSuccessIsCacheable(t *testing.T) {
+	tmpl := template.Must(template.New("page").Parse("hello {{.}}"))
+
+	handler := func(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
+		if err := executeTemplateBuffered(tmpl, w, "page", "world"); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/about", nil)
+	rec := httptest.NewRecorder()
+	withCacheHeaders(staticPageCacheSeconds, handler)(rec, req, nil)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if got, want := rec.Header().Get("Cache-Control"), "public, max-age=0, s-maxage=86400"; got != want {
+		t.Errorf("Cache-Control = %q, want %q", got, want)
+	}
+	if got := rec.Body.String(); got != "hello world" {
+		t.Errorf("body = %q, want %q", got, "hello world")
 	}
 }

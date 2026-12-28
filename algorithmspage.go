@@ -18,7 +18,7 @@ func (app app) algorithmsHandler() func(http.ResponseWriter, *http.Request, stru
 	return func(w http.ResponseWriter, r *http.Request, p struct{}) error {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		err := templates.ExecuteTemplate(w, "about.html.tmpl", AlgorithmsPageData{PageTemplateData{UserID: app.getUserID(r)}})
+		err := executeTemplateBuffered(templates, w, "about.html.tmpl", AlgorithmsPageData{PageTemplateData{UserID: app.getUserID(r)}})
 
 		return errors.Wrap(err, "executing Algorithms page template")
 	}
